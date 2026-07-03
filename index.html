@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="3D Kit">
+<meta name="theme-color" content="#0b0b0d">
+<title>3D Kit — Pipeline Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0b0d; --surface:#141417; --surface2:#1d1d22; --surface3:#26262c;
+  --border:#2a2a30; --border2:#3a3a42;
+  --text:#f2f2f4; --text2:#9a9aa3; --text3:#5c5c66;
+  --blender-a:#f5792a; --blender-b:#265787;
+  --premiere-a:#9999ff; --premiere-b:#d3d3de;
+  --unreal-a:#2e7d4f; --unreal-b:#8fe3b4;
+  --photoshop-a:#e63e3e; --photoshop-b:#3a3a42;
+  --extra-a:#8a8a96; --extra-b:#4a4a54;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overscroll-behavior-y:none;padding-top:var(--safe-top)}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer}
+
+/* ---------- HOME ---------- */
+.screen{display:none;animation:fadeIn .25s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .screen{animation:none}
+  *{transition:none!important;animation-duration:.01ms!important}
+}
+
+.home{padding:2rem 1.25rem calc(2rem + var(--safe-bottom));max-width:520px;margin:0 auto}
+.home-eyebrow{font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--text3);margin-bottom:.4rem}
+.home-title{font-family:'Syne',sans-serif;font-weight:800;font-size:2.1rem;letter-spacing:-.02em;line-height:1.05}
+.home-title span{color:var(--text3);font-weight:400}
+.home-sub{color:var(--text2);font-size:.85rem;margin:.6rem 0 1.8rem;line-height:1.5}
+
+.app-grid{display:flex;flex-direction:column;gap:.75rem}
+.app-card{position:relative;display:flex;align-items:center;gap:1rem;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1rem 1.1rem;text-align:left;transition:transform .12s ease,border-color .2s;overflow:visible}
+.app-card:active{transform:scale(.98)}
+.app-card .icon{flex:0 0 46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:1.05rem;position:relative;z-index:1}
+.app-card .meta{flex:1;min-width:0;z-index:1}
+.app-card .name{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;letter-spacing:-.01em}
+.app-card .desc{font-size:.74rem;color:var(--text2);margin-top:2px;line-height:1.35}
+.app-card .chev{color:var(--text3);font-size:1.1rem;z-index:1}
+.app-card.minor{padding:.75rem 1.1rem}
+.app-card.minor .icon{flex-basis:38px;height:38px;font-size:.85rem}
+
+/* tap glow animation (<1s) */
+.app-card.glowing{animation:cardPop .55s ease}
+.app-card.glowing::after{content:'';position:absolute;inset:-2px;border-radius:18px;pointer-events:none;
+  box-shadow:0 0 0 0 var(--glow-a);animation:glowRing .55s ease forwards}
+@keyframes cardPop{0%{transform:scale(1)}35%{transform:scale(.965)}100%{transform:scale(1)}}
+@keyframes glowRing{
+  0%{box-shadow:0 0 0 0 var(--glow-a),0 0 0 0 var(--glow-b);opacity:1}
+  45%{box-shadow:0 0 26px 4px var(--glow-a),0 0 60px 10px var(--glow-b);opacity:1}
+  100%{box-shadow:0 0 0 0 transparent,0 0 0 0 transparent;opacity:0}
+}
+.icon.glowing-icon{animation:iconGlow .55s ease}
+@keyframes iconGlow{45%{filter:brightness(1.5) saturate(1.3)}}
+
+.group-label{font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--text3);margin:1.4rem 0 .1rem}
+
+/* ---------- SECTION SCREENS ---------- */
+.section-head{position:sticky;top:0;z-index:20;background:rgba(11,11,13,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:calc(.8rem + var(--safe-top)) 1.25rem .8rem;display:flex;align-items:center;gap:.8rem;margin-top:calc(-1 * var(--safe-top))}
+.home-btn{flex:0 0 38px;height:38px;border-radius:11px;background:var(--surface2);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;color:var(--text2);transition:background .15s}
+.home-btn:active{background:var(--surface3)}
+.section-title-wrap{flex:1;min-width:0}
+.section-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.15rem;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.section-tag{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase}
+.section-dot{flex:0 0 10px;height:10px;border-radius:50%}
+
+.section-body{padding:1.1rem 1.25rem calc(3rem + var(--safe-bottom));max-width:640px;margin:0 auto}
+
+.search-wrap{margin-bottom:1rem}
+.search{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.65rem .9rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.9rem;outline:none}
+.search:focus{border-color:var(--border2)}
+.search::placeholder{color:var(--text3)}
+
+.subhead{font-family:'DM Mono',monospace;font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--text3);margin:1.5rem 0 .6rem;display:flex;align-items:center;gap:.6rem}
+.subhead::after{content:'';flex:1;height:1px;background:var(--border)}
+.subhead:first-child{margin-top:0}
+
+/* accordion */
+.acc{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:.6rem;overflow:hidden}
+.acc-head{width:100%;display:flex;align-items:center;gap:.7rem;padding:.85rem 1rem;text-align:left}
+.acc-head .acc-title{flex:1;font-family:'Syne',sans-serif;font-weight:600;font-size:.92rem}
+.acc-head .count{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--text3)}
+.acc-head .arrow{color:var(--text3);transition:transform .2s;font-size:.75rem}
+.acc.open .arrow{transform:rotate(90deg)}
+.acc-body{display:none;border-top:1px solid var(--border)}
+.acc.open .acc-body{display:block}
+
+/* hotkey rows */
+.hk-row{display:flex;align-items:center;gap:.9rem;padding:.6rem 1rem;border-top:1px solid var(--border)}
+.hk-row:first-child{border-top:none}
+.hk-keys{flex:0 0 auto;display:flex;gap:3px;flex-wrap:wrap;max-width:46%}
+kbd{font-family:'DM Mono',monospace;font-size:.68rem;background:var(--surface3);border:1px solid var(--border2);border-bottom-width:2px;border-radius:6px;padding:2px 7px;color:var(--text);white-space:nowrap}
+.hk-desc{flex:1;font-size:.8rem;color:var(--text2);line-height:1.35}
+
+/* tip cards */
+.tip{padding:.8rem 1rem;border-top:1px solid var(--border);font-size:.83rem;line-height:1.55;color:var(--text2)}
+.tip:first-child{border-top:none}
+.tip b{color:var(--text);font-weight:600}
+.tip code{font-family:'DM Mono',monospace;font-size:.74rem;background:var(--surface3);border-radius:5px;padding:1px 6px;color:var(--text)}
+.tip .warn{display:inline-block;font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;border-radius:5px;padding:2px 7px;margin-right:6px;background:rgba(230,62,62,.14);color:#f08c8c;border:1px solid rgba(230,62,62,.3)}
+.tip .flow{display:inline-block;font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;border-radius:5px;padding:2px 7px;margin-right:6px}
+
+.pinned{border-radius:14px;border:1px solid var(--border);background:var(--surface);padding:.95rem 1rem;margin-bottom:1rem}
+.pinned .p-label{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.45rem}
+.pinned .p-text{font-size:.83rem;color:var(--text2);line-height:1.55}
+.pinned .p-text b{color:var(--text)}
+.pinned .p-text code{font-family:'DM Mono',monospace;font-size:.74rem;background:var(--surface3);border-radius:5px;padding:1px 6px;color:var(--text)}
+
+.hidden{display:none!important}
+.no-results{padding:1.2rem;text-align:center;color:var(--text3);font-size:.82rem}
+</style>
+</head>
+<body>
+
+<!-- ======================= HOME ======================= -->
+<div class="screen active" id="screen-home">
+  <div class="home">
+    <div class="home-eyebrow">Pipeline companion</div>
+    <h1 class="home-title">3D Kit <span>/ tricking viz project</span></h1>
+    <p class="home-sub">Reference while you build. Hotkeys, workflows, and the facts you've already learned the hard way — one tap away from the tool you're in.</p>
+
+    <div class="group-label">Core four</div>
+    <div class="app-grid" id="grid-core"></div>
+
+    <div class="group-label">Support</div>
+    <div class="app-grid" id="grid-extra"></div>
+  </div>
+</div>
+
+<!-- section screens injected here -->
+<div id="sections-root"></div>
+
+<script>
+/* =====================================================
+   DATA — edit this object to update the app.
+   Section shape:
+   { id, name, tag, colorA, colorB, icon, desc, minor?,
+     pinned?: {label, html},
+     groups: [ { heading?, blocks:[ {title, hotkeys?:[[keys...,desc]], tips?:[html] } ] } ] }
+   ===================================================== */
+const SECTIONS = [];
+</script>
+<script>
+SECTIONS.push({
+  id:'blender', name:'Blender', tag:'4.5 · custom keymap + pies', colorA:'var(--blender-a)', colorB:'var(--blender-b)',
+  icon:'B', desc:'Hotkeys · Character · Hard surface · Shading · Geo nodes',
+  pinned:{label:'Your export recipe → Unreal', html:'FBX export: <b>armature only</b>, <b>bake animation</b>, <code>-Z Forward</code>, <code>Y Up</code>. Import in UE against <b>SK_Mannequin</b> skeleton, <b>no mesh</b>, then assign to the matching <code>AM_</code> montage.'},
+  groups:[
+    {heading:'Hotkeys — Pie Menus (Keys add-on)', blocks:[
+      {title:'3D View — any mode', hotkeys:[
+        [['W'],'Orientation pie — Front / Back / Left / Right / Top / Bottom, View All, View Selected'],
+        [['Space'],'Object Display pie — display mode, wire over solid, object & bone names'],
+        [['Shift','Q'],'Assistance pie — 3D cursor snapping, origin snapping, snap elements'],
+        [['Shift','W'],'Camera pie — view/set active cam, snap cam to view, new cam from view, lock transforms'],
+      ]},
+      {title:'Object Mode pies', hotkeys:[
+        [['Q'],'Selection pie — select all / deselect / invert, hide / reveal, local view, box↔circle'],
+        [['Shift','Space'],'Grouped pie — Parent w/ Auto Weights, clear parent (± correction)'],
+      ]},
+      {title:'Edit Mode pies', hotkeys:[
+        [['Q'],'Selection pie — same layout as Object Mode, plus connected verts'],
+        [['Space'],'Quick Tools pie — Bevel, Inset, Loopcut, Bridge Loops, Rip, Fill, To Sphere, Knife'],
+        [['Shift','Space'],'LoopTools pie — Bridge, Circle, Curve, Flatten, Draw/Loft, Relax, Space'],
+        [['Shift','F'],'Super Menu pie — Delete / Merge / Align option sub-pies'],
+      ]},
+      {title:'Sculpt pies', hotkeys:[
+        [['Space'],'Main Brushes pie'],
+        [['Q'],'Selection pie — mask options, face sets, local view, reveal'],
+      ]},
+    ]},
+    {heading:'Hotkeys — Object Mode', blocks:[
+      {title:'Your bindings', hotkeys:[
+        [['D','A','S'],'Toggle move / rotate / scale gizmo (transforms via gizmo, not modal keys)'],
+        [['E'],'Orientations pie (global / local / normal)'],
+        [['Shift','F'],'Join selected objects into active'],
+        [['Num 5'],'Delete object'],
+        [['Shift','D'],'Duplicate · Alt+D linked duplicate'],
+        [['Ctrl','L'],'Make Links menu'],
+        [['Shift','T'],'Transform axis target'],
+        [['Ctrl','.'],'Toggle transform origins (edit origins directly)'],
+      ]},
+      {title:'Keyframing', hotkeys:[
+        [['I'],'Insert keyframe'],
+        [['K'],'Keyframe insert menu (always prompts channel)'],
+        [['Alt','I'],'Delete keyframe'],
+        [['Shift','K'],'Set active keying set'],
+      ]},
+      {title:'Set Origin pie (via Assistance)', tips:[
+        'Your origin options pie: <b>Geometry↔Origin</b>, <b>Origin→Bottom</b> (use this on every modular level piece for UE floor snapping), Origin→Selection / Cursor / Mass / Volume.',
+      ]},
+    ]},
+    {heading:'Hotkeys — Edit Mode', blocks:[
+      {title:'Transforms — your D/A/S scheme', hotkeys:[
+        [['D'],'Move (grab)'],
+        [['A'],'Rotate'],
+        [['S'],'Scale'],
+        [['Shift','V'],'Vertex slide'],
+        [['Shift','E'],'Edge crease (subsurf hard-surface control)'],
+      ]},
+      {title:'Selection', hotkeys:[
+        [['1','2','3'],'Vertex / edge / face select'],
+        [['Alt','Click'],'Edge loop · Ctrl+Alt+Click edge ring (+Shift to extend)'],
+        [['Mouse 4/5','Shift'],'Select less / more (side buttons)'],
+        [['Q'],'Everything else — select all, deselect, invert, hide, local view — lives in your Q pie'],
+      ]},
+      {title:'Modeling ops', hotkeys:[
+        [['E'],'Extrude along normal · Alt+E extrude options'],
+        [['F'],'Fill edge/face — with <b>F2</b> installed, repeat F to grow faces from a vert or edge'],
+        [['Shift','D'],'Duplicate'],
+        [['Num 5'],'Delete menu'],
+        [['Space'],'Bevel, Inset, Loopcut, Bridge, Rip, Knife, To-Sphere → Quick Tools pie'],
+        [['Shift','Space'],'LoopTools: Circle (perfect round holes), Relax (smooth ugly loops), Flatten, Bridge/Loft, Space (even spacing)'],
+        [['Shift','F'],'Delete / Merge / Align sub-pies — merge By Distance for doubles cleanup'],
+      ]},
+    ]},
+    {heading:'Hotkeys — Weight Paint', blocks:[
+      {title:'Your bindings', hotkeys:[
+        [['F'],'Brush size · Shift+F strength · Ctrl+F weight value'],
+        [['[',']'],'Brush size down / up (stepped)'],
+        [['Ctrl','Click'],'Paint inverted (subtract)'],
+        [['Shift','Click'],'Smooth weights under cursor'],
+        [['Shift','X'],'Sample weight · Ctrl+Shift+X sample group under cursor'],
+        [['Ctrl','X'],'Set weight (fill selection with brush weight)'],
+        [['Shift','A'],'Linear weight gradient · Shift+Alt+A radial gradient'],
+        [['1','2','3'],'Toggle face mask / vertex mask / bone selection'],
+        [['K'],'Vertex-group lock pie — lock finished groups so Normalize All can\'t touch them'],
+        [['Shift','S'],'Toggle smooth stroke (steady lines along bone flows)'],
+      ]},
+      {title:'Workflow', tips:[
+        'Select the armature, then <b>Shift-select the mesh</b>, then enter Weight Paint — <code>Ctrl+Shift+Click</code> selects bones while painting (your bone-select toggle is <kbd>3</kbd>).',
+        'After manual painting run <b>Weights → Normalize All</b> so every vertex sums to 1.0 — un-normalized weights are the #1 cause of limbs drifting in Unreal. Lock finished groups first with your <kbd>K</kbd> pie.',
+        'Toggle <b>Zero Weights: Active</b> in Viewport Overlays to show unweighted verts in black — catch stray verts before export, not in UE.',
+      ]},
+    ]},
+    {heading:'Hotkeys — Pose Mode', blocks:[
+      {title:'Posing & keying', hotkeys:[
+        [['G','R','S'],'Move / rotate / scale — Pose Mode keeps Blender defaults in your map'],
+        [['Alt','G / R / S'],'Clear bone transforms — your "rest this limb" reset'],
+        [['I'],'Insert keyframe · K keyframe menu with channel prompt · Alt+I delete key'],
+        [['Ctrl','C'],'Copy pose · Ctrl+V paste · Ctrl+Shift+V paste X-flipped'],
+        [['A'],'Select all · Alt+A or double-tap A deselect · Ctrl+I invert'],
+        [['Shift','H'],'Hide unselected bones · Alt+H unhide'],
+        [['[',']'],'Walk hierarchy parent / child (+Shift extends)'],
+        [['Ctrl','Shift','M'],'Select mirrored bones'],
+      ]},
+      {title:'Animation polish keys', hotkeys:[
+        [['Shift','E'],'Breakdown — slide a new pose between two keys'],
+        [['Ctrl','E'],'Push pose — exaggerate away from breakdown'],
+        [['Alt','E'],'Relax pose — soften toward breakdown'],
+        [['Shift','Alt','E'],'Blend to neighbor'],
+        [['Alt','F'],'Flip quaternions — fixes long-way-around rotation on corks/900s'],
+        [['Ctrl','R'],'Set rotation mode (switch a flipping bone to Quaternion)'],
+      ]},
+      {title:'Your pose-asset flow', tips:[
+        'Your stance library (Complete, Semi, Hyper, Mega, Frontside, Gymnast, Boxer, Inside, Outside, Backside) lives in the <b>Asset Browser</b> — drag a pose asset onto the rig, or click-drag to blend partially toward it.',
+        '<b>Blocking a trick:</b> key the takeoff stance pose → key the apex → key the landing stance from your library → then add breakdowns with <kbd>Shift+E</kbd>. Stances first keeps starts/exits matching your compatibility logic (e.g. Hook: outside → hyper).',
+        'Your <kbd>Ctrl+E</kbd> / <kbd>Alt+E</kbd> push–relax pair is the fastest way to exaggerate or soften an apex without re-posing.',
+      ]},
+    ]},
+    {heading:'Hotkeys — Node Editor', blocks:[
+      {title:'Core', hotkeys:[
+        [['Shift','A'],'Add node'],
+        [['M'],'Mute node — quick A/B test'],
+        [['Ctrl','X'],'Delete node, keep links connected through'],
+        [['Shift','D'],'Duplicate node'],
+        [['Tab'],'Enter/exit node group · Ctrl+G group · Alt+Ctrl+G ungroup'],
+      ]},
+      {title:'Node Wrangler (your bindings)', hotkeys:[
+        [['Ctrl','Shift','Click'],'Preview any node output instantly'],
+        [['Ctrl','T'],'Add texture setup · Ctrl+Shift+T full Principled texture import'],
+        [['Alt','RMB drag'],'Lazy connect · Shift+Alt+RMB connect with socket menu'],
+        [['Ctrl','Shift','RMB'],'Lazy mix — drag between two nodes to mix them'],
+        [['Alt','X'],'Delete unused nodes'],
+        [['Alt','S'],'Swap links between two nodes'],
+        [['K'],'Link active to selected · Shift+K replace links'],
+        [['Shift','W'],'Node Wrangler menu (everything else)'],
+        [['Alt','R'],'Reload all images (repainted a texture in Photoshop? this.)'],
+        [['Shift','P'],'Join selected into a frame'],
+      ]},
+    ]},
+    {heading:'Character', blocks:[
+      {title:'Rigging (your Rigify + Manny setup)', tips:[
+        '<b>Order of operations:</b> metarig fitted to SKM_Manny_Simple → Generate Rig → parent mesh to generated rig with <b>Automatic Weights</b> → fix weights, never re-generate after painting unless you must.',
+        'You set <b>FK on all limbs</b> — good call for tricking, where arcs come from the hips out. If you later want IK for landings only, Rigify limbs have per-limb <b>IK/FK sliders</b> in the N-panel item tab; snap FK→IK before switching mid-shot.',
+        '<span class="warn">Export</span> Rigify\'s control rig has helper bones UE does not want. Export with the <b>deform bones only</b> (enable "Only Deform Bones" in FBX armature settings) to keep the skeleton clean against SK_Mannequin.',
+        'Scale sanity: Manny is ~1.8m. Keep unit scale 1.0 / metric in Blender; apply all transforms on the armature before export or root motion offsets appear.',
+      ]},
+      {title:'Animating tricks', tips:[
+        '<b>12 poses beat 60 keys.</b> Block on stepped interpolation (T → Interpolation → Constant), get timing right, then switch to bezier and polish arcs in the Graph Editor.',
+        'For rotation-heavy tricks (Cork, 900) key the <b>hips/root rotation as the spine of the move</b>, then layer limbs. Check for gimbal issues — switch bone rotation mode to Quaternion if channels flip.',
+        'Trampoline-test timing: a full trick is roughly <b>0.7–1.0s airtime</b>. At 30fps that\'s ~21–30 frames takeoff-to-landing; don\'t let montages balloon past that or combos will feel floaty in UE.',
+        'Give each action a proper name matching the montage (<code>Hook</code>, <code>TouchdownRaiz</code>, <code>Cork</code>, <code>900</code>) and hit the <b>shield icon (Fake User)</b> so actions survive file saves.',
+        'Use the <b>NLA editor</b> to test transitions: stack Hook after Euro-step and scrub the seam — cheaper than round-tripping to UE to discover a pop.',
+      ]},
+      {title:'Cloth & accessories', tips:[
+        'Model clothes over the rest pose, then transfer weights: select garment → shift-select body → Weight Paint → <b>Weights → Transfer Weights</b> (Nearest Face Interpolated, By Name). Skip cloth sim for game assets — skinned cloth exports, simulated cloth does not.',
+        'For loose items (hood, straps) add extra bones to the metarig <b>before</b> generating, or add a simple bone chain and weight by hand — UE can then physics-blend them later.',
+        'Sewing workflow if you do sim for renders: edges marked as seams + <b>Sew</b> springs, pin group at waist/shoulders, self-collision on, quality steps ~10.',
+      ]},
+    ]},
+    {heading:'Hard Surface Modeling', blocks:[
+      {title:'Environmental (your 24×24m level)', tips:[
+        '<b>Build modular:</b> your flat half + 30cm raised half should be snap-friendly. Work to a grid (1m major, 10cm minor) — set snap increment and hold Ctrl while moving.',
+        'Block the whole space with primitives at correct scale first and walk it in UE <b>before</b> detailing. Scale reads differently in third-person camera than in Blender viewport.',
+        'One material with a <b>trim sheet</b> beats ten unique materials — edges, panels, and floor strips all sample one texture. Big win for a solo pipeline.',
+        'Origins matter: set each modular piece\'s origin to a corner or floor-center (<code>Shift+S</code> cursor to grid point → Object → Set Origin) so UE snapping works.',
+      ]},
+      {title:'Interior design', tips:[
+        'Use real dimensions: door 2.03m, counter 0.9m, rail 1.0m, step 15–18cm — your 30cm platform is two steps, so a jump, not a stair.',
+        'Bevel every visible edge (~2–5mm, 2 segments) or add a <b>Bevel modifier + weighted normals</b> — razor edges scream CG under UE lighting.',
+        'Archviz trick: model rooms as separate shells, never one watertight blob — easier lightmap UVs and culling in UE.',
+      ]},
+      {title:'Vehicular / prop design', tips:[
+        'Set up <b>blueprint reference images</b> on X/Y/Z axis-locked empties (front/side/top), model half, Mirror modifier with clipping on.',
+        'Subsurf workflow: control curvature with <b>edge creases (Shift+E)</b> and support loops, not dense base meshes.',
+        '<b>Shrinkwrap</b> panel details onto a smooth base body to keep panel gaps flowing with the surface.',
+      ]},
+    ]},
+    {heading:'Shading', blocks:[
+      {title:'Principled & PBR', tips:[
+        'One <b>Principled BSDF</b> covers 95% of game-asset needs: drive Base Color, Roughness, Normal. Metallic is binary — 0 or 1, almost never in between.',
+        'Non-color data rule: normal, roughness, and mask textures must be set to <b>Non-Color</b> color space or they will look wrong in both Blender and UE.',
+        'Roughness variation is realism: even flat surfaces get a subtle noise → ColorRamp into Roughness. Uniform roughness is the "plastic render" tell.',
+        'Match UE: Blender roughness maps 1:1 to UE roughness; Principled\'s Specular stays at default 0.5 unless you know why.',
+      ]},
+      {title:'Pipeline to Unreal', tips:[
+        'Procedural shading does <b>not</b> export. Bake procedural materials to textures (Cycles → Bake: Base Color, Roughness, Normal) then rebuild the simple texture hookup in a UE material.',
+        'Name textures like UE expects: <code>T_AssetName_BC / _N / _R</code> — future-you in the Content Browser says thanks.',
+      ]},
+    ]},
+    {heading:'Geometry Nodes', blocks:[
+      {title:'Mental model', tips:[
+        '<b>Fields</b> = per-element formulas evaluated where they plug in. Position, Normal, Index are fields; a Set Position node applies your field to each point.',
+        'The unstoppable trio: <b>Distribute Points on Faces → Instance on Points → Realize Instances</b> (only realize if you must — instances are nearly free, realized geometry is not).',
+        'Use a <b>Named Attribute</b> (Store Named Attribute) to pass masks between node groups — e.g. paint a vertex group where grass grows, read it as the density factor.',
+        'For your level: scatter debris/props on the flat half with GN, then export as real meshes (realize + apply) or recreate scatter in UE with foliage — don\'t ship heavy GN meshes over FBX blindly.',
+      ]},
+    ]},
+  ]
+});
+
+</script>
+<script>
+SECTIONS.push({
+  id:'premiere', name:'Premiere Pro', tag:'default keymap', colorA:'var(--premiere-a)', colorB:'var(--premiere-b)',
+  icon:'Pr', desc:'Timeline · Transitions · Text · Overlays',
+  groups:[
+    {heading:'Timeline tools', blocks:[
+      {title:'The tools that matter', hotkeys:[
+        [['V'],'Selection tool — your home base'],
+        [['C'],'Razor — cut clips (Shift+click cuts all tracks)'],
+        [['A'],'Track Select Forward — grab everything rightward'],
+        [['B'],'Ripple Edit — trim and close the gap in one move'],
+        [['N'],'Rolling Edit — move a cut point between two clips'],
+        [['R'],'Rate Stretch — retime a clip by dragging its edge'],
+        [['Y'],'Slip — change clip content without moving it'],
+        [['U'],'Slide — move clip, neighbors auto-trim'],
+      ]},
+      {title:'Playback & navigation', hotkeys:[
+        [['J','K','L'],'Shuttle back / pause / forward — tap L twice for 2×'],
+        [['I','O'],'Mark in / out'],
+        [['↑','↓'],'Jump to previous / next edit point'],
+        [['Ctrl','K'],'Cut at playhead (add Shift for all tracks)'],
+        [['Q','W'],'Ripple trim previous / next edit to playhead — fastest rough cut'],
+        [['Shift','Del'],'Ripple delete — remove clip and close gap'],
+        [['+','-'],'Zoom timeline in / out · \\ fit whole sequence'],
+        [['Shift','E'],'Enable/disable clip (soloing a rough cut)'],
+      ]},
+      {title:'Workflow tips', tips:[
+        '<b>Rough cut recipe:</b> play with L, mark I/O on the fly, drag to timeline, then Q/W trim to the beat. Never razor-and-delete when Q/W exists.',
+        'Nest sequences for anything you\'ll reuse (intro card, watermark) — edit once, updates everywhere.',
+        'Proxy your UE screen recordings if scrubbing chugs: right-click media → Proxy → Create Proxies (ProRes Low).',
+      ]},
+    ]},
+    {heading:'Transitions', blocks:[
+      {title:'Essentials', tips:[
+        '<code>Ctrl+D</code> applies the default transition (cross dissolve) to selected edit; <code>Shift+D</code> adds audio crossfade too.',
+        'Set default duration in Preferences → Timeline. For gameplay montage cuts, ~12 frames reads snappy.',
+        '<b>Cut > dissolve</b> for action footage: match cuts on the apex of a trick feel better than any transition. Save dissolves for time/location shifts.',
+        'For whip/impact transitions: stack a 4-frame directional blur adjustment layer over the cut instead of using a preset — cleaner and yours.',
+      ]},
+    ]},
+    {heading:'Text editing', blocks:[
+      {title:'Essential Graphics', tips:[
+        'Type tool <code>T</code>, click in Program monitor — every title is a graphic clip on the timeline.',
+        'Build one styled title (font, stroke, shadow) → Window → Essential Graphics → <b>save as Motion Graphics Template</b> — consistent lower-thirds for trick names.',
+        'Use <b>Roll</b> checkbox in Essential Graphics for credits; keyframing position by hand drifts.',
+        'Text needs contrast on gameplay: 40% black rectangle behind it, or a drop shadow at 135°/50% — not both.',
+      ]},
+    ]},
+    {heading:'Overlays', blocks:[
+      {title:'Compositing basics', tips:[
+        '<b>Blend modes</b> live in Effect Controls → Opacity. Screen drops blacks (glows, flares); Multiply drops whites (grids, paper textures).',
+        '<b>Adjustment layers</b> (New Item → Adjustment Layer) apply effects to everything below — grade your whole montage on one layer.',
+        'Keyframe opacity directly on the clip in the timeline: Ctrl+Click the rubber band to add points — quick fade without opening Effect Controls.',
+        'Picture-in-picture for tutorial content: scale to ~30%, add a 2px stroke via Radial Shadow or a matte rectangle beneath.',
+        'Export: <code>Ctrl+M</code> → H.264 → "High Quality 1080p/2160p" preset covers YouTube; check <b>Use Maximum Render Quality</b> when scaling down 4K UE captures.',
+      ]},
+    ]},
+  ]
+});
+
+SECTIONS.push({
+  id:'unreal', name:'Unreal Engine', tag:'UE5 · third person · blueprints', colorA:'var(--unreal-a)', colorB:'var(--unreal-b)',
+  icon:'UE', desc:'Your V1 facts · Blueprints · Character · VFX · Saving',
+  pinned:{label:'Hard-won V1 facts — read before touching anything', html:'<b>Compile order:</b> Character BP → Widget BP → Level BP. <b>Play Montage</b> target = <code>Get Mesh</code> (Skeletal Mesh Component). <b>Parse Into Array</b> delimiter is <code>" - "</code> (space dash space). Uncheck <b>Context Sensitive</b> when a node refuses to appear. <b>Player Start</b> sets spawn; Game Mode auto-spawns the character — never hand-place one.'},
+  groups:[
+    {heading:'Editor & viewport', blocks:[
+      {title:'Navigation', hotkeys:[
+        [['RMB','WASD'],'Fly the viewport (Q/E down/up, scroll = speed)'],
+        [['F'],'Focus selected — then Alt+LMB orbits around it'],
+        [['End'],'Snap selected actor to floor'],
+        [['Alt','Drag'],'Duplicate actor with a gizmo drag'],
+        [['Ctrl','Space'],'Content Drawer'],
+        [['W','E','R'],'Move / rotate / scale gizmo'],
+        [['G'],'Game view — hide editor icons to judge the real look'],
+        [['F11'],'Immersive viewport'],
+        [['Ctrl','P'],'Open any asset by name — stop scrolling folders'],
+      ]},
+      {title:'Blueprint editor', hotkeys:[
+        [['Ctrl','drag pin'],'Move a wire to a different pin'],
+        [['C'],'Comment box around selected nodes — label your graphs'],
+        [['B','Click'],'Place Branch node'],
+        [['S','Click'],'Place Sequence node'],
+        [['D','Click'],'Place Delay node'],
+        [['Right-click pin'],'Promote to variable — name it immediately'],
+        [['F9'],'Breakpoint on node — execution pauses there in PIE'],
+        [['Alt','Click pin'],'Break all links on that pin'],
+      ]},
+    ]},
+    {heading:'Blueprints — your architecture', blocks:[
+      {title:'How V1 flows (keep this mental map)', tips:[
+        '<span class="flow" style="background:rgba(46,125,79,.18);color:var(--unreal-b)">Flow</span> Level BP BeginPlay → Set View Target (My cam1) → Create WBP_MainMenu → Add to Viewport → Input Mode UI Only + cursor. Widget Play → Get All Actors of Class[0] → Cast to BP_ThirdPersonCharacter → <code>PlayCombo(ComboString)</code> → Parse → ForEach → Switch on String → Play Montage.',
+        '<b>V1.1 upgrade path:</b> replace Get All Actors of Class with <code>Get Player Character → Cast</code> — cheaper, and no ambiguity when more actors exist.',
+        'Your On Completed → back into ForEach works, but ForEach doesn\'t naturally wait. If montages ever overlap or skip, switch to a <b>montage queue</b>: pop index 0 from a string array, play, and only on On Completed call the play function again with the next index.',
+        '<b>Casting rule of thumb:</b> cast once, store the reference as a variable (e.g. <code>TrickerRef</code>) on Event Construct — don\'t re-cast per click.',
+      ]},
+      {title:'V1.1 — trigger volume & world menu', tips:[
+        'Raised-section menu: add a <b>Box Collision</b> (or Trigger Volume) → <code>On Component Begin Overlap</code> → check <code>Cast to BP_ThirdPersonCharacter</code> succeeds → spawn BP_WorldMenu; <code>On End Overlap</code> → destroy it. The cast check stops physics props from opening your menu.',
+        'World-space widget: in BP_WorldMenu add a <b>Widget Component</b>, Space = World, Draw Size ~ (1000,1000) for a 4m circle at default scale, rotate flat (X=0,Y=90 or use −90 pitch). Set <b>Receive Hardware Input = true</b> or clicks pass through.',
+        'While the world menu exists you\'ll want <b>Game and UI</b> input mode instead of UI Only — the character still needs to walk off the platform to close it.',
+        'Interaction at floor angle is awkward — consider tilting the circle 10–15° toward the camera. Flat-on-floor reads great but clicks poorly.',
+      ]},
+    ]},
+    {heading:'Character & animation', blocks:[
+      {title:'Montages & the ABP', tips:[
+        'A montage plays through a <b>slot</b> — your ABP_Tricker has <code>DefaultSlot</code> between LocomotionSM and Output Pose, and every AM_ montage must target that same slot name or it silently does nothing.',
+        '<b>Silently-does-nothing checklist:</b> ① montage slot = ABP slot ② montage uses the same skeleton as the mesh ③ the mesh\'s Anim Class is ABP_Tricker ④ animation actually assigned inside the montage.',
+        'Blend In/Out on each montage (default 0.25s) is your free transition polish — try 0.1 in / 0.15 out for snappier trick-to-trick linking before building real transition anims.',
+        '<b>Root motion:</b> your tricks travel. Enable Root Motion on the animation asset + "Root Motion from Montages Only" in the ABP, or the capsule stays put while the mesh flies — the classic snap-back bug.',
+        'Anim Notifies: right-click the montage timeline → Add Notify. Fire footstep sounds, dust VFX, or a "trick apex" event without touching the event graph timing.',
+      ]},
+      {title:'Character actions', tips:[
+        'New inputs (UE5): Project Settings → <b>Enhanced Input</b> → Input Action + Input Mapping Context. Add the context in the character BP BeginPlay with <code>Add Mapping Context</code>.',
+        'Jump height / gravity / air control live on the <b>Character Movement Component</b> — JumpZVelocity ~600 default; your 30cm platform needs no changes.',
+        'To lock movement during a combo: <code>Set Movement Mode → None</code> on combo start, back to Walking on the final On Completed. Prevents WASD sliding mid-cork.',
+      ]},
+    ]},
+    {heading:'Level system', blocks:[
+      {title:'Building your 24×24m space', tips:[
+        'UE units: <b>1 uu = 1 cm</b>. Your floor is 2400×2400, the raised half is +30 uu... no — <b>+30cm = 30 uu</b>. Say it in cm and you can\'t get lost.',
+        'Blockout with <b>Modeling Mode</b> (Shift+5) primitives or BSP-style cubes first; replace with Blender meshes when layout is proven.',
+        'Snap settings (top-right of viewport): grid 10 for props, 50/100 for architecture. Matches the modular grid you model to in Blender.',
+        'Lighting for judging animation: one <b>Directional Light</b> + <b>Sky Atmosphere</b> + <b>Skylight</b>, all defaults, Lumen on. Don\'t art-direct lighting until movement feels right.',
+        'Multiple levels later: <code>Open Level (by Name)</code> node, and put shared logic in a <b>Game Instance</b> — it survives level loads; the Level BP does not.',
+      ]},
+    ]},
+    {heading:'VFX', blocks:[
+      {title:'Niagara quick start', tips:[
+        'Right-click Content Browser → Niagara System → start from the <b>Fountain</b> or <b>Hanging Particulates</b> template and mutate — nobody starts from empty.',
+        'Attach to the character: add a <b>Niagara Particle System Component</b> in BP_ThirdPersonCharacter, socket it to <code>foot_r</code>/<code>foot_l</code>, and toggle with <code>Activate/Deactivate</code> from Anim Notifies.',
+        'Trail for spins: <b>Ribbon renderer</b> following hand sockets makes instant "motion arc" viz — genuinely useful for reading your trick shapes, not just decoration.',
+        'Keep V1.1 scope tiny: one dust-puff on landing (Notify at landing frame → Spawn System at Location) proves the whole pipeline.',
+      ]},
+    ]},
+    {heading:'Saving character info', blocks:[
+      {title:'SaveGame pattern', tips:[
+        '① Create Blueprint Class → <b>SaveGame</b> (e.g. <code>BP_TrickerSave</code>). ② Add variables: SavedCombos (array of strings — your ComboStrings serialize perfectly). ③ <code>Create Save Game Object → set vars → Save Game to Slot</code> ("TrickerSlot", index 0).',
+        'Load on BeginPlay: <code>Does Save Game Exist → Load Game from Slot → Cast to BP_TrickerSave</code> → read vars. Branch to defaults when no save exists.',
+        'Your ComboString format ("Euro-step - Vanish - Cork") is already save-ready — a saved-combos list UI is just: save the string array, load it, generate buttons in a ScrollBox that call PlayCombo.',
+        'Save files live in <code>Saved/SaveGames/</code> as .sav — delete the file to reset during testing.',
+      ]},
+    ]},
+  ]
+});
+
+SECTIONS.push({
+  id:'photoshop', name:'Photoshop', tag:'default keymap', colorA:'var(--photoshop-a)', colorB:'var(--photoshop-b)',
+  icon:'Ps', desc:'Graphics that feed Blender, UE & Premiere',
+  groups:[
+    {heading:'Core hotkeys', blocks:[
+      {title:'Layers & selection', hotkeys:[
+        [['Ctrl','J'],'Duplicate layer (or selection to new layer)'],
+        [['Ctrl','Shift','Alt','E'],'Stamp all visible to a new layer'],
+        [['Ctrl','Click thumb'],'Load layer contents as a selection'],
+        [['Ctrl','D'],'Deselect · Ctrl+Shift+I invert selection'],
+        [['Ctrl','T'],'Free transform — hold Ctrl for corner warp'],
+        [['Alt','Click mask'],'View mask alone · Shift+Click disables it'],
+        [['Ctrl','G'],'Group layers · Ctrl+E merge down'],
+      ]},
+      {title:'Painting', hotkeys:[
+        [['B'],'Brush · E eraser'],
+        [['[',']'],'Brush size down / up'],
+        [['X'],'Swap foreground/background · D reset to B/W'],
+        [['Alt'],'Hold to eyedrop while painting'],
+        [['Shift','Click'],'Straight stroke between two clicks'],
+        [['0-9'],'Layer opacity (5 = 50%)'],
+      ]},
+    ]},
+    {heading:'For Unreal (UI & textures)', blocks:[
+      {title:'Widget art for your combo menu', tips:[
+        '<b>Export UI as PNG with transparency:</b> File → Export As → PNG, transparency checked. UE imports the alpha automatically for widget Image brushes.',
+        'Design world-menu graphics at 2× the Draw Size (a 1000px widget → 2048px art) — world-space widgets get scaled and soft edges show fast.',
+        'Buttons for the circular menu: build one wedge/button, duplicate + rotate with <code>Ctrl+Alt+Shift+T</code> (transform again) for a perfect radial layout.',
+        'Texture rules for UE: <b>power-of-two dimensions</b> (512/1024/2048) for anything that mips; UI can be any size but PoT never hurts.',
+      ]},
+      {title:'Texture work for Blender', tips:[
+        'Make textures tile: Filter → Other → <b>Offset</b> (half width/height, wrap around) → heal the visible seams → offset back.',
+        'Roughness/mask maps: work in a grayscale doc, export PNG, and remember to set <b>Non-Color</b> in Blender / <b>sRGB off</b> in UE.',
+        'Keep a <code>.psd</code> master with layers; export flattened copies — your source files are part of the pipeline.',
+      ]},
+    ]},
+    {heading:'For Premiere', blocks:[
+      {title:'Overlay & thumbnail assets', tips:[
+        'Thumbnails: canvas <b>1280×720</b>, subject cut out with Select Subject → refine with Select & Mask → 5–10px stroke layer style makes it pop off gameplay footage.',
+        'Overlay packs (grain, frames, HUD elements): export on transparent PNG or as white-on-black for Screen blend mode in Premiere.',
+        'Title cards: design at 1920×1080, keep text inside the middle 80% (action safe), export PNG — sharper than rebuilding type in Premiere.',
+      ]},
+    ]},
+  ]
+});
+
+SECTIONS.push({
+  id:'extra', name:'Extra', tag:'support apps', colorA:'var(--extra-a)', colorB:'var(--extra-b)',
+  icon:'+', desc:'VS Code · Lightroom · OBS · PureRef', minor:true,
+  groups:[
+    {heading:'VS Code', blocks:[
+      {title:'Critical only', hotkeys:[
+        [['Ctrl','P'],'Open file by name'],
+        [['Ctrl','Shift','P'],'Command palette — everything lives here'],
+        [['Ctrl','D'],'Select next occurrence — multi-cursor edit'],
+        [['Alt','↑/↓'],'Move line up / down'],
+        [['Ctrl','/'],'Toggle comment'],
+        [['Ctrl','`'],'Toggle terminal'],
+      ]},
+      {title:'', tips:['When V2 goes C++: install the <b>C/C++ extension</b> + set UE as the generator (right-click .uproject → Generate VS Code project files). Your Blueprint logic maps almost 1:1 to UFUNCTION-tagged C++.']},
+    ]},
+    {heading:'Lightroom Classic', blocks:[
+      {title:'Critical only', hotkeys:[
+        [['D'],'Develop module · G grid/library'],
+        [['R'],'Crop · straighten with Ctrl+drag'],
+        [['\\'],'Before / after toggle'],
+        [['Ctrl','Shift','C / V'],'Copy / paste develop settings across shots'],
+        [['P','X'],'Flag pick / reject while culling'],
+      ]},
+    ]},
+    {heading:'OBS', blocks:[
+      {title:'Critical only', tips:[
+        '<b>Replay Buffer</b> is your best tool: set it to 60s, bind a save hotkey, and capture UE playtests only when something interesting happens — no 40-minute VODs to scrub.',
+        'Capture UE with <b>Game Capture → capture specific window</b>; Display Capture as fallback when PIE windows confuse it.',
+        'Record at 1080p60, CQP/CRF ~18–20 — clean enough for Premiere, small enough to hoard.',
+        'Also: film your own tricking reference with it if you shoot to a capture device — reference footage beats memory when animating.',
+      ]},
+    ]},
+    {heading:'PureRef', blocks:[
+      {title:'Critical only', tips:[
+        '<code>Ctrl+Shift+A</code> auto-arranges the whole board; drag images straight from the browser.',
+        'Right-click → <b>Always on Top</b> + adjust opacity: keep it floating over Blender while you model or pose.',
+        'One board per discipline: a tricking-poses board (your stance photos), an environment board, a UI board. Save as <code>.pur</code> next to the project.',
+      ]},
+    ]},
+  ]
+});
+
+</script>
+<script>
+/* ---------- render home cards ---------- */
+const gridCore = document.getElementById('grid-core');
+const gridExtra = document.getElementById('grid-extra');
+SECTIONS.forEach(sec => {
+  const card = document.createElement('button');
+  card.className = 'app-card' + (sec.minor ? ' minor' : '');
+  card.style.setProperty('--glow-a', cssColorAlpha(sec.colorA, .55));
+  card.style.setProperty('--glow-b', cssColorAlpha(sec.colorB, .35));
+  card.innerHTML = `
+    <span class="icon" style="background:linear-gradient(135deg, color-mix(in srgb, ${sec.colorA} 24%, var(--surface2)), color-mix(in srgb, ${sec.colorB} 24%, var(--surface2)));border:1px solid color-mix(in srgb, ${sec.colorA} 45%, transparent);color:${sec.colorA}">${sec.icon}</span>
+    <span class="meta">
+      <span class="name">${sec.name}</span>
+      <span class="desc" style="display:block">${sec.desc}</span>
+    </span>
+    <span class="chev">›</span>`;
+  card.addEventListener('click', () => {
+    if (card.classList.contains('glowing')) return;
+    card.classList.add('glowing');
+    card.querySelector('.icon').classList.add('glowing-icon');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => {
+      card.classList.remove('glowing');
+      card.querySelector('.icon').classList.remove('glowing-icon');
+      showScreen('screen-' + sec.id);
+    }, reduced ? 0 : 480);
+  });
+  (sec.minor ? gridExtra : gridCore).appendChild(card);
+});
+
+function cssColorAlpha(varRef, alpha){
+  // resolve a css var like var(--blender-a) to rgba with alpha
+  const name = varRef.match(/--[\w-]+/)[0];
+  const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`;
+}
+
+/* ---------- render section screens ---------- */
+const root = document.getElementById('sections-root');
+SECTIONS.forEach(sec => {
+  const scr = document.createElement('div');
+  scr.className = 'screen';
+  scr.id = 'screen-' + sec.id;
+
+  let inner = `
+  <div class="section-head">
+    <button class="home-btn" data-home aria-label="Back to home">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg>
+    </button>
+    <div class="section-title-wrap">
+      <div class="section-title">${sec.name}</div>
+      <div class="section-tag" style="color:${sec.colorA}">${sec.tag}</div>
+    </div>
+    <span class="section-dot" style="background:${sec.colorA};box-shadow:0 0 10px ${cssColorAlpha(sec.colorA,.6)}"></span>
+  </div>
+  <div class="section-body">
+    <div class="search-wrap"><input class="search" type="search" placeholder="Filter ${sec.name}…" data-search="${sec.id}" autocomplete="off"></div>`;
+
+  if (sec.pinned) {
+    inner += `<div class="pinned" style="border-color:color-mix(in srgb, ${sec.colorA} 35%, var(--border))">
+      <div class="p-label" style="color:${sec.colorA}">${sec.pinned.label}</div>
+      <div class="p-text">${sec.pinned.html}</div></div>`;
+  }
+
+  sec.groups.forEach(group => {
+    if (group.heading) inner += `<div class="subhead" data-filterable>${group.heading}</div>`;
+    group.blocks.forEach(block => {
+      const count = (block.hotkeys?.length || 0) + (block.tips?.length || 0);
+      inner += `<div class="acc" data-filterable>
+        <button class="acc-head">
+          <span class="acc-title">${block.title || group.heading}</span>
+          <span class="count">${count}</span>
+          <span class="arrow">›</span>
+        </button>
+        <div class="acc-body">`;
+      (block.hotkeys || []).forEach(([keys, desc]) => {
+        inner += `<div class="hk-row" data-row><span class="hk-keys">${keys.map(k=>`<kbd>${k}</kbd>`).join('')}</span><span class="hk-desc">${desc}</span></div>`;
+      });
+      (block.tips || []).forEach(t => { inner += `<div class="tip" data-row>${t}</div>`; });
+      inner += `</div></div>`;
+    });
+  });
+
+  inner += `<div class="no-results hidden">Nothing matches — try fewer letters.</div></div>`;
+  scr.innerHTML = inner;
+  root.appendChild(scr);
+});
+
+/* ---------- navigation ---------- */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => showScreen('screen-home')));
+
+/* ---------- accordions ---------- */
+document.querySelectorAll('.acc-head').forEach(h => {
+  h.addEventListener('click', () => h.parentElement.classList.toggle('open'));
+});
+
+/* ---------- per-section filter ---------- */
+document.querySelectorAll('[data-search]').forEach(input => {
+  const screen = input.closest('.screen');
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    const accs = screen.querySelectorAll('.acc');
+    let any = false;
+    accs.forEach(acc => {
+      let hit = false;
+      acc.querySelectorAll('[data-row]').forEach(row => {
+        const match = !q || row.textContent.toLowerCase().includes(q);
+        row.classList.toggle('hidden', !match);
+        if (match) hit = true;
+      });
+      const titleMatch = q && acc.querySelector('.acc-title').textContent.toLowerCase().includes(q);
+      if (titleMatch) { hit = true; acc.querySelectorAll('[data-row]').forEach(r => r.classList.remove('hidden')); }
+      acc.classList.toggle('hidden', !hit);
+      acc.classList.toggle('open', !!q && hit);
+      if (hit) any = true;
+    });
+    screen.querySelectorAll('.subhead').forEach(sh => {
+      // hide a subhead if every acc until the next subhead is hidden
+      let el = sh.nextElementSibling, visible = false;
+      while (el && !el.classList.contains('subhead')) {
+        if (el.classList.contains('acc') && !el.classList.contains('hidden')) { visible = true; break; }
+        el = el.nextElementSibling;
+      }
+      sh.classList.toggle('hidden', !visible);
+    });
+    screen.querySelector('.no-results').classList.toggle('hidden', any || !q);
+  });
+});
+
+</script>
+</body>
+</html>
